@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Флеш-карточки: IT-термины | Случайный порядок + прогресс</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    .app-container {
+      max-width: 750px;
+      width: 100%;
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(2px);
+      border-radius: 3rem;
+      padding: 1.2rem 1.5rem 1.8rem;
+      box-shadow: 0 25px 45px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.1);
+      transition: all 0.2s;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      background: rgba(0,0,0,0.5);
+      padding: 0.8rem 1.5rem;
+      border-radius: 60px;
+      margin-bottom: 2rem;
+      color: #f0f3f8;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .score-box {
+      background: #2e4a33;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-weight: bold;
+      font-size: 1.3rem;
+    }
+    .counter-box {
+      background: #1e2f3a;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+    .reset-score {
+      background: #3a2c2a;
+      border: none;
+      color: #ffbc9a;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+    .reset-score:hover {
+      background: #5e3e38;
+      color: white;
+    }
+    .shuffle-btn {
+      background: #2c4e6e;
+      border: none;
+      color: white;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+    .shuffle-btn:hover {
+      background: #1e6a8f;
+    }
+
+    .flip-card {
+      background-color: transparent;
+      width: 100%;
+      height: 340px;
+      perspective: 1500px;
+      margin-bottom: 2rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+      transform-style: preserve-3d;
+      border-radius: 2rem;
+      box-shadow: 0 20px 30px -10px rgba(0,0,0,0.4);
+    }
+    .flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .front, .back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      background: #fef9e8;
+      background-image: radial-gradient(circle at 10% 20%, rgba(255,245,215,0.8) 0%, #fff2df 100%);
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.02), 0 10px 20px rgba(0,0,0,0.2);
+    }
+    .front {
+      transform: rotateY(0deg);
+      border: 1px solid #ffdfb3;
+    }
+    .back {
+      transform: rotateY(180deg);
+      background: linear-gradient(135deg, #eef5fc, #dfe9f0);
+      border: 1px solid #bdd4e2;
+    }
+    .term-ru {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: #1e3c4a;
+      margin-bottom: 1rem;
+      word-break: break-word;
+      text-align: center;
+    }
+    .term-en {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #1c5d7a;
+      font-family: 'Courier New', 'Fira Code', monospace;
+      background: #ffffffb3;
+      padding: 0.4rem 1rem;
+      border-radius: 60px;
+      text-align: center;
+    }
+    .hint-front {
+      margin-top: 2rem;
+      font-size: 0.85rem;
+      color: #8b6b4b;
+      background: #ffe1b9;
+      padding: 0.3rem 0.9rem;
+      border-radius: 40px;
+    }
+    .hint-back {
+      margin-top: 1.5rem;
+      font-size: 0.8rem;
+      color: #2c5a6e;
+    }
+    .action-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 1.2rem;
+      margin-top: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .know-btn, .dontknow-btn {
+      font-size: 1.2rem;
+      font-weight: bold;
+      padding: 0.8rem 1.8rem;
+      border: none;
+      border-radius: 60px;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.1);
+    }
+    .know-btn {
+      background: #2c7840;
+      color: white;
+    }
+    .know-btn:hover {
+      background: #1f5a31;
+      transform: scale(0.97);
+    }
+    .dontknow-btn {
+      background: #b1473a;
+      color: white;
+    }
+    .dontknow-btn:hover {
+      background: #8e352a;
+      transform: scale(0.97);
+    }
+    .next-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1.8rem;
+      gap: 12px;
+    }
+    .nav-btn {
+      background: #2c3e4e;
+      border: none;
+      color: white;
+      padding: 0.6rem 1.2rem;
+      border-radius: 40px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: #1f5f7a;
+      transform: translateY(-2px);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .progress-text {
+      background: #00000055;
+      padding: 0.4rem 1rem;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #f0f0f0;
+    }
+    .reset-all {
+      background: #2a3a44;
+      margin-top: 0.8rem;
+      width: 100%;
+      border: 1px solid #bacdd8;
+    }
+    footer {
+      text-align: center;
+      margin-top: 1.4rem;
+      font-size: 0.7rem;
+      color: #b9cedf;
+    }
+    @media (max-width: 550px) {
+      .app-container { padding: 1rem; }
+      .term-ru { font-size: 1.4rem; }
+      .term-en { font-size: 1.1rem; }
+      .flip-card { height: 300px; }
+      .know-btn, .dontknow-btn { padding: 0.5rem 1.2rem; font-size: 1rem; }
+    }
+    .feedback-msg {
+      text-align: center;
+      font-size: 0.85rem;
+      margin-top: 12px;
+      color: #f9e0a8;
+      font-weight: 500;
+    }
+    button {
+      font-family: inherit;
+    }
+    .mode-badge {
+      background: #2c3e2f;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: normal;
+    }
+  </style>
+</head>
+<body>
+<div class="app-container" id="app">
+  <div class="stats">
+    <div class="score-box">✅ Верно: <span id="correctCount">0</span></div>
+    <div class="counter-box">
+      📋 <span id="currentIdxDisplay">1</span> / <span id="totalCardsCount">0</span>
+      <span class="mode-badge" id="modeBadge">🎲 случ. порядок</span>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button id="shuffleOrderBtn" class="shuffle-btn">🔄 Перемешать</button>
+      <button id="resetScoreBtn" class="reset-score">♻️ Сбросить счёт</button>
+    </div>
+  </div>
+
+  <div id="flipCard" class="flip-card">
+    <div class="flip-card-inner">
+      <div class="front">
+        <div class="term-ru" id="frontText">загрузка...</div>
+        <div class="hint-front">👆 нажми на карточку или переверни</div>
+      </div>
+      <div class="back">
+        <div class="term-en" id="backText"></div>
+        <div class="hint-back">🔄 нажми снова, чтобы вернуться</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-buttons">
+    <button id="knowBtn" class="know-btn">✅ Знаю</button>
+    <button id="dontknowBtn" class="dontknow-btn">❌ Не знаю</button>
+  </div>
+
+  <div class="next-nav">
+    <button id="prevBtn" class="nav-btn">◀ Предыдущий</button>
+    <span class="progress-text" id="progressState"></span>
+    <button id="nextBtn" class="nav-btn">Следующий ▶</button>
+  </div>
+  <button id="resetAllProgress" class="nav-btn reset-all">🔄 Сбросить прогресс по всем карточкам</button>
+  <div id="feedbackMsg" class="feedback-msg"></div>
+  <footer>🎲 случайный порядок: каждая карточка показывается без повторений, пока не пройдёте все. Перемешайте заново в любой момент.</footer>
+</div>
+
+<script>
+  // ---------- Исходные данные (аббревиатуры с расшифровкой) ----------
+  const termsRaw = [
+    { ru: "2FA", en: "Two-Factor Authentication" },
+    { ru: "ADSL", en: "Asymmetric Digital Subscriber Line" },
+    { ru: "AI", en: "Artificial Intelligence" },
+    { ru: "ALU", en: "Arithmetic Logic Unit" },
+    { ru: "ANN", en: "Artificial Neural Network" },
+    { ru: "AR", en: "Augmented Reality" },
+    { ru: "ASCII", en: "American Standard Code for Information Interchange" },
+    { ru: "BASIC", en: "Beginner's All-purpose Symbolic Instruction Code" },
+    { ru: "BD", en: "Blu-ray disc" },
+    { ru: "BIOS", en: "Basic Input/Output System" },
+    { ru: "CAPTCHA", en: "Completely Automated Public Turing test to tell Computers and Humans Apart" },
+    { ru: "CD-R", en: "Compact Disc Recordable" },
+    { ru: "CD-ROM", en: "Compact Disc Read-Only Memory" },
+    { ru: "CD-RW", en: "Compact Disc Rewritable" },
+    { ru: "CGI", en: "Computer-Generated Image" },
+    { ru: "CLI", en: "Command Line Interface" },
+    { ru: "CNN", en: "Convolutional Neural Network" },
+    { ru: "CPU", en: "Central Processing Unit" },
+    { ru: "CSS", en: "Cascading Style Sheets" },
+    { ru: "DDoS", en: "Distributed Denial of Service" },
+    { ru: "DDR4", en: "Double Data Rate 4" },
+    { ru: "DNS", en: "Domain Name System" },
+    { ru: "DoS", en: "Denial of Service" },
+    { ru: "DRAM", en: "Dynamic Random Access Memory" },
+    { ru: "DSL", en: "Digital Subscriber Line" },
+    { ru: "DVD", en: "Digital Versatile Disc" },
+    { ru: "EEPROM", en: "Electrically Erasable Programmable Read-Only Memory" },
+    { ru: "ENIAC", en: "Electronic Numerical Integrator and Computer" },
+    { ru: "EPROM", en: "Erasable Programmable Read-Only Memory" },
+    { ru: "FGT", en: "Floating Gate Transistors" },
+    { ru: "FORTRAN", en: "FORmula TRANslator" },
+    { ru: "FTP", en: "File Transfer Protocol" },
+    { ru: "GB", en: "Gigabyte" },
+    { ru: "GHz", en: "Gigahertz" },
+    { ru: "GSM", en: "Global System for Mobile Communications" },
+    { ru: "GUI", en: "Graphical User Interface" },
+    { ru: "HDD", en: "Hard Disk Drive" },
+    { ru: "HLAI", en: "Human-Like Artificial Intelligence; Human-Level Artificial Intelligence" },
+    { ru: "HTML", en: "Hyper Text Markup Language" },
+    { ru: "HTTP", en: "Hyper Text Transfer Protocol" },
+    { ru: "IBM", en: "International Business Machines" },
+    { ru: "ICANN", en: "Internet Corporation for Assigned Names and Numbers" },
+    { ru: "IoT", en: "the Internet of Things" },
+    { ru: "IR", en: "Instruction Register" },
+    { ru: "ISDN", en: "Integrated Services Digital Network" },
+    { ru: "ISP", en: "Internet Service Provider" },
+    { ru: "JS", en: "JavaScript" },
+    { ru: "JVM", en: "Java Virtual Machine" },
+    { ru: "KB", en: "Kilobyte" },
+    { ru: "LAN", en: "Local Area Network" },
+    { ru: "LCD", en: "Liquid Crystal Display" },
+    { ru: "MAC address", en: "Media Access Control address" },
+    { ru: "MAN", en: "Metropolitan Area Network" },
+    { ru: "MFA", en: "Multi-Factor Authentication" },
+    { ru: "ML", en: "Machine Learning" },
+    { ru: "MROM", en: "Masked Read-Only Memory" },
+    { ru: "MS Word", en: "Microsoft Word" },
+    { ru: "MS-DOS", en: "Microsoft Disk Operating System" },
+    { ru: "NAND Flash", en: "Not AND Flash" },
+    { ru: "NN", en: "Neural Networks" },
+    { ru: "NOR Flash", en: "Not OR Flash" },
+    { ru: "OOP", en: "Object-Oriented Programming" },
+    { ru: "OS", en: "Operating System" },
+    { ru: "OSI", en: "Open System Interconnection" },
+    { ru: "PAN", en: "Personal Area Network" },
+    { ru: "PC", en: "Personal Computer / Program Counter" },
+    { ru: "PHP", en: "Hypertext Preprocessor" },
+    { ru: "PROM", en: "Programmable Read-Only Memory" },
+    { ru: "RAM", en: "Random Access Memory" },
+    { ru: "RNN", en: "Recurrent Neural Network" },
+    { ru: "ROM", en: "Read-Only Memory" },
+    { ru: "SDRAM", en: "Synchronous Dynamic Random Access Memory" },
+    { ru: "SDSL", en: "Symmetric Digital Subscriber Line" },
+    { ru: "SEO", en: "Search Engine Optimization" },
+    { ru: "SMT", en: "Simultaneous Multi-threading Technology" },
+    { ru: "SMTP", en: "Simple Mail Transfer Protocol" },
+    { ru: "SQL", en: "Structured Query Language" },
+    { ru: "SRAM", en: "Static Random Access Memory" },
+    { ru: "SSD", en: "Solid State Drive" },
+    { ru: "SSL", en: "Secure Sockets Layer" },
+    { ru: "TB", en: "TByte, Terabyte" },
+    { ru: "TCP/IP", en: "the Transmission Control Protocol and the Internet Protocol" },
+    { ru: "UDP", en: "User Datagram Protocol" },
+    { ru: "UIDs", en: "Unique Identifiers" },
+    { ru: "UNIVAC I", en: "Universal Automatic Computer" },
+    { ru: "URL", en: "Uniform Resource Locator" },
+    { ru: "USB", en: "Universal Serial Bus" },
+    { ru: "VDSL", en: "Very High Bit Rate DSL" },
+    { ru: "VR", en: "Virtual Reality" },
+    { ru: "WAF", en: "Web Application Protection Firewall" },
+    { ru: "WAN", en: "Wide Area Network" },
+    { ru: "Wi-Fi", en: "Wireless Fidelity" },
+    { ru: "WiMAX", en: "Worldwide Interoperability for Microwave Access" },
+    { ru: "WIMP", en: "Windows Icons Menus Pointer" },
+    { ru: "WLAN", en: "Wireless Local Area Network" },
+    { ru: "WWW", en: "World Wide Web" },
+    { ru: "WYSIWYG", en: "What You See Is What You Get" },
+    { ru: "Yandex", en: "Yet Another iNDEXer" }
+  ];
+  
+  const fullBaseData = [...termsRaw];
+  
+  // ---------- Глобальное состояние ----------
+  let originalMasterCards = [];     // неизменяемый эталон (id, ru, en)
+  let currentOrderIndices = [];     // текущий порядок индексов (перемешанный или прямой)
+  let currentPos = 0;               // позиция в currentOrderIndices
+  let isFlipped = false;
+  
+  // Known статус хранится отдельно: knownMap[originalId] = true/false
+  let knownMap = new Map();          // key = original id (0..N-1)
+  
+  // DOM elements
+  const flipCardDiv = document.getElementById('flipCard');
+  const frontTextSpan = document.getElementById('frontText');
+  const backTextSpan = document.getElementById('backText');
+  const correctCountSpan = document.getElementById('correctCount');
+  const currentIdxDisplaySpan = document.getElementById('currentIdxDisplay');
+  const totalCardsCountSpan = document.getElementById('totalCardsCount');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const knowBtn = document.getElementById('knowBtn');
+  const dontknowBtn = document.getElementById('dontknowBtn');
+  const resetScoreBtn = document.getElementById('resetScoreBtn');
+  const resetAllProgressBtn = document.getElementById('resetAllProgress');
+  const shuffleOrderBtn = document.getElementById('shuffleOrderBtn');
+  const progressStateSpan = document.getElementById('progressState');
+  const feedbackMsgDiv = document.getElementById('feedbackMsg');
+  
+  // инициализация master-списка
+  function initMasterData() {
+    originalMasterCards = fullBaseData.map((item, idx) => ({
+      id: idx,
+      ru: item.ru,
+      en: item.en
+    }));
+    // сброс knownMap
+    for (let i = 0; i < originalMasterCards.length; i++) {
+      knownMap.set(i, false);
+    }
+  }
+  
+  // перемешивание массива (Fisher-Yates)
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  
+  // обновить порядок: random = true / false
+  function rebuildOrder(randomize, preserveCurrentCard = true) {
+    let currentCardId = null;
+    if (preserveCurrentCard && currentOrderIndices.length > 0 && currentPos < currentOrderIndices.length) {
+      const currentIdxInMaster = currentOrderIndices[currentPos];
+      currentCardId = currentIdxInMaster;
+    }
+    
+    // базовый порядок: все id от 0 до N-1
+    let newOrder = Array.from({ length: originalMasterCards.length }, (_, i) => i);
+    if (randomize) {
+      newOrder = shuffleArray([...newOrder]);
+    }
+    currentOrderIndices = newOrder;
+    
+    // восстановить позицию на той же карточке, если она есть
+    if (preserveCurrentCard && currentCardId !== null) {
+      const newPos = currentOrderIndices.findIndex(id => id === currentCardId);
+      if (newPos !== -1) {
+        currentPos = newPos;
+      } else {
+        currentPos = 0;
+      }
+    } else {
+      currentPos = 0;
+    }
+    // убедимся что позиция валидна
+    if (currentPos >= currentOrderIndices.length) currentPos = 0;
+    if (currentOrderIndices.length === 0) currentPos = 0;
+  }
+  
+  // получить текущий объект карточки (оригинал)
+  function getCurrentCard() {
+    if (!currentOrderIndices.length || currentPos >= currentOrderIndices.length) return null;
+    const masterId = currentOrderIndices[currentPos];
+    return originalMasterCards.find(c => c.id === masterId);
+  }
+  
+  // обновить UI: текст, счетчики, прогресс, счёт
+  function updateUI() {
+    const totalCards = originalMasterCards.length;
+    totalCardsCountSpan.innerText = totalCards;
+    const knownTotal = Array.from(knownMap.values()).filter(v => v === true).length;
+    correctCountSpan.innerText = knownTotal;
+    
+    const currentCard = getCurrentCard();
+    if (currentCard) {
+      frontTextSpan.innerText = currentCard.ru;
+      backTextSpan.innerText = currentCard.en;
+      currentIdxDisplaySpan.innerText = (currentPos + 1);
+      const isKnown = knownMap.get(currentCard.id) || false;
+      if (isKnown) {
+        progressStateSpan.innerHTML = '✅ Уже выучено';
+        progressStateSpan.style.color = '#c8f0d1';
+      } else {
+        progressStateSpan.innerHTML = '📖 Не отмечено "Знаю"';
+        progressStateSpan.style.color = '#ffde9e';
+      }
+    } else {
+      frontTextSpan.innerText = '---';
+      backTextSpan.innerText = '---';
+    }
+  }
+  
+  function flipCard(toggle = true) {
+    if (toggle) {
+      flipCardDiv.classList.toggle('flipped');
+      isFlipped = !isFlipped;
+    } else {
+      if (!isFlipped) return;
+      flipCardDiv.classList.remove('flipped');
+      isFlipped = false;
+    }
+  }
+  
+  function showMessage(msg, isError = false) {
+    feedbackMsgDiv.innerText = msg;
+    feedbackMsgDiv.style.color = isError ? '#ffbc9a' : '#c3e6b0';
+    setTimeout(() => {
+      if (feedbackMsgDiv.innerText === msg) feedbackMsgDiv.innerText = '';
+    }, 1500);
+  }
+  
+  function markAsKnown() {
+    const card = getCurrentCard();
+    if (!card) return;
+    const wasKnown = knownMap.get(card.id);
+    if (!wasKnown) {
+      knownMap.set(card.id, true);
+      updateUI();
+      showMessage(`🎉 Отлично! "${card.ru}" отмечено как выученное`);
+    } else {
+      showMessage(`ℹ️ Этот термин уже был отмечен "Знаю"`);
+    }
+  }
+  
+  function markAsNotKnown() {
+    const card = getCurrentCard();
+    if (!card) return;
+    const wasKnown = knownMap.get(card.id);
+    if (wasKnown) {
+      knownMap.set(card.id, false);
+      updateUI();
+      showMessage(`🔄 Отметка "Знаю" снята. Продолжайте учить!`);
+    } else {
+      showMessage(`💪 Ничего страшного, повторите ещё раз!`);
+    }
+  }
+  
+  function nextCard() {
+    if (currentOrderIndices.length === 0) return;
+    if (currentPos + 1 < currentOrderIndices.length) {
+      currentPos++;
+      flipCard(false);
+      updateUI();
+    } else {
+      showMessage(`🏆 Вы прошли все карточки в текущем порядке! Нажмите "Перемешать" для нового круга или сбросьте прогресс.`);
+    }
+  }
+  
+  function prevCard() {
+    if (currentOrderIndices.length === 0) return;
+    if (currentPos - 1 >= 0) {
+      currentPos--;
+      flipCard(false);
+      updateUI();
+    } else {
+      showMessage(`⏮️ Это первая карточка в текущем порядке`);
+    }
+  }
+  
+  function resetScoreOnly() {
+    for (let [id, _] of knownMap) {
+      knownMap.set(id, false);
+    }
+    updateUI();
+    flipCard(false);
+    showMessage(`🧹 Счётчик обнулён. Все карточки снова 'не выучены'`);
+  }
+  
+  function resetAll() {
+    resetScoreOnly();
+    // порядок не меняем, но сбрасываем позицию на 0
+    currentPos = 0;
+    flipCard(false);
+    updateUI();
+    showMessage(`✨ Полный сброс: начало с первой карточки текущего порядка, все отметки сброшены`);
+  }
+  
+  function shuffleAndResetOrder() {
+    rebuildOrder(true, false);   // полное перемешивание, не сохраняем карточку
+    flipCard(false);
+    updateUI();
+    showMessage(`🎲 Карточки перемешаны! Теперь случайный порядок без повторений.`, false);
+  }
+  
+  // событие перемешивания
+  function handleShuffle() {
+    shuffleAndResetOrder();
+  }
+  
+  // начальная инициализация
+  function init() {
+    initMasterData();
+    // начинаем с перемешанного порядка (рандом без повторов)
+    rebuildOrder(true, false);
+    updateUI();
+    flipCard(false);
+    
+    // слушатели
+    flipCardDiv.addEventListener('click', (e) => {
+      if (e.target.closest('.know-btn') || e.target.closest('.dontknow-btn') ||
+          e.target.closest('.nav-btn') || e.target.closest('.reset-score') ||
+          e.target.closest('#resetAllProgress') || e.target.closest('#shuffleOrderBtn')) return;
+      flipCard(true);
+    });
+    knowBtn.addEventListener('click', markAsKnown);
+    dontknowBtn.addEventListener('click', markAsNotKnown);
+    nextBtn.addEventListener('click', nextCard);
+    prevBtn.addEventListener('click', prevCard);
+    resetScoreBtn.addEventListener('click', resetScoreOnly);
+    resetAllProgressBtn.addEventListener('click', resetAll);
+    shuffleOrderBtn.addEventListener('click', handleShuffle);
+  }
+  
+  init();
+</script>
+</body>
+</html>
